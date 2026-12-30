@@ -14,7 +14,8 @@
     <!-- Optional biometric lock -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
-    <!-- Legacy storage support for Android 8-9 only (API 26-28) -->
+    <!-- Local device gallery access for Images to PDF tab -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
@@ -68,7 +69,6 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Disable automatic ML Kit telemetry/download assumptions -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="ocr" />

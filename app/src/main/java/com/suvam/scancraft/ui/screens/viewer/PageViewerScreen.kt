@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.suvam.scancraft.data.local.db.ScanFilter
 import com.suvam.scancraft.data.repository.TextAnnotationPayload
 import com.suvam.scancraft.ui.components.ScanCraftTopBar
@@ -253,7 +254,7 @@ fun PageViewerScreen(
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(
-                    model = "${page.renderedPath}?v=$renderVersion".let { File(page.renderedPath) },
+                    model = ImageRequest.Builder(context).data(File(page.renderedPath)).memoryCacheKey("${page.id}_${page.modifiedAt}_$renderVersion").diskCacheKey("${page.id}_${page.modifiedAt}_$renderVersion").crossfade(false).build(),
                     contentDescription = "Page ${idx + 1}",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier

@@ -6,9 +6,19 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 enum class ScanFilter(val label: String) {
-    MAGIC_WHITE("Magic White"),
     ORIGINAL("Original"),
-    GRAYSCALE("Grayscale")
+    MAGIC_COLOR("Magic Color"),
+    LIGHTEN("Lighten"),
+    GRAYSCALE("Grayscale"),
+    BW("B&W"),
+    ECO("Eco");
+
+    companion object {
+        fun fromStored(name: String?): ScanFilter {
+            if (name == "MAGIC_WHITE") return MAGIC_COLOR
+            return entries.firstOrNull { it.name == name } ?: MAGIC_COLOR
+        }
+    }
 }
 
 enum class ImageQualityPreset(
@@ -63,7 +73,7 @@ data class ScannedPageEntity(
     // Normalized [0f..1f] quadrilateral coordinates: TL, TR, BR, BL
     val cropPointsJson: String = "[0.0,0.0,1.0,0.0,1.0,1.0,0.0,1.0]",
     val rotationDegrees: Int = 0,
-    val filter: String = ScanFilter.MAGIC_WHITE.name,
+    val filter: String = ScanFilter.MAGIC_COLOR.name,
     val filterParamsJson: String = "{}",
     val createdAt: Long = System.currentTimeMillis(),
     val modifiedAt: Long = System.currentTimeMillis()

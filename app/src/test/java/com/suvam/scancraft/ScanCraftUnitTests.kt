@@ -13,18 +13,29 @@ import org.junit.Test
 
 class ScanCraftUnitTests {
 
+    private fun pt(x: Float, y: Float) = PointF().apply {
+        this.x = x
+        this.y = y
+    }
+
     @Test
     fun validConvexQuad_fullImage_isValid() {
-        assertTrue(QuadPoints.fullImage().isValidConvexQuad())
+        val full = QuadPoints(
+            topLeft = pt(0f, 0f),
+            topRight = pt(1f, 0f),
+            bottomRight = pt(1f, 1f),
+            bottomLeft = pt(0f, 1f)
+        )
+        assertTrue(full.isValidConvexQuad())
     }
 
     @Test
     fun validConvexQuad_degenerateTinyQuad_isRejected() {
         val tiny = QuadPoints(
-            PointF(0.5f, 0.5f),
-            PointF(0.52f, 0.5f),
-            PointF(0.52f, 0.52f),
-            PointF(0.5f, 0.52f)
+            topLeft = pt(0.5f, 0.5f),
+            topRight = pt(0.52f, 0.5f),
+            bottomRight = pt(0.52f, 0.52f),
+            bottomLeft = pt(0.5f, 0.52f)
         )
         assertFalse(tiny.isValidConvexQuad())
     }

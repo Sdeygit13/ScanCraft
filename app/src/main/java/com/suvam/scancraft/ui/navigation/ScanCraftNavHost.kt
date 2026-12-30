@@ -65,7 +65,8 @@ fun ScanCraftNavHost() {
                     navController.navigate(Screen.ContainerDetail.createRoute(cid)) {
                         popUpTo(Screen.Home.route)
                     }
-                }
+                },
+                onOpenCrop = { pid -> navController.navigate(Screen.CropPage.createRoute(pid)) }
             )
         }
 

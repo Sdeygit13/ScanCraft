@@ -111,7 +111,7 @@ class DocumentRepository @Inject constructor(
         containerId: String,
         sourceBitmap: Bitmap,
         quad: QuadPoints? = null,
-        filter: ScanFilter = ScanFilter.MAGIC_WHITE,
+        filter: ScanFilter = ScanFilter.MAGIC_COLOR,
         rotationDegrees: Int = 0,
         quality: ImageQualityPreset = ImageQualityPreset.STANDARD,
         replacePageId: String? = null
@@ -137,8 +137,8 @@ class DocumentRepository @Inject constructor(
 
         if (thumb !== sized) thumb.recycle()
         if (sized !== filtered) sized.recycle()
-        if (filtered !== rotated) filtered.recycle()
-        if (rotated !== warped) rotated.recycle()
+        if (filtered !== warped) filtered.recycle()
+        warped.recycle()
         warped.recycle()
 
         val pos = existing?.position ?: (pageDao.getMaxPosition(containerId) + 1)
@@ -172,13 +172,14 @@ class DocumentRepository @Inject constructor(
         if (!origFile.exists()) return@withContext null
 
         val quad = newQuad ?: parseQuad(page.cropPointsJson)
-        val filter = newFilter ?: runCatching { ScanFilter.valueOf(page.filter) }.getOrDefault(ScanFilter.MAGIC_WHITE)
+        val filter = newFilter ?: ScanFilter.fromStored(page.filter)
         val rotation = ((newRotationDegrees ?: page.rotationDegrees) % 360 + 360) % 360
 
         val origBmp = ExifHelper.decodeOrientedBitmap(origFile, 0)
-        val warped = DocumentDetector.warpPerspective(origBmp, quad)
-        val rotated = ImageEnhancer.rotate(warped, rotation)
-        val filtered = ImageEnhancer.applyFilter(rotated, filter)
+        val rotatedOrig = ImageEnhancer.rotate(origBmp, rotation)
+        val warped = DocumentDetector.warpPerspective(rotatedOrig, quad)
+        val filtered = ImageEnhancer.applyFilter(warped, filter)
+        if (rotatedOrig !== origBmp) rotatedOrig.recycle()
         val sized = ExifHelper.downscaleIfNeeded(filtered, quality.maxEdgePx)
 
         val renderFile = File(page.renderedPath)

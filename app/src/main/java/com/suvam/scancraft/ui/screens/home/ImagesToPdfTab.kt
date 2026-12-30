@@ -1,9 +1,13 @@
 package com.suvam.scancraft.ui.screens.home
 
+import android.Manifest
+import android.content.ContentUris
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,15 +27,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddPhotoAlternate
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -43,8 +44,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,6 +61,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.suvam.scancraft.core.cv.ExifHelper
 import com.suvam.scancraft.core.cv.ImageEnhancer
@@ -72,11 +76,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private data class SelectedImageItem(
-    val uri: Uri,
-    val rotationDeg: Int = 0
-)
-
 @Composable
 fun ImagesToPdfTab(
     defaultQuality: ImageQualityPreset,
@@ -87,148 +86,169 @@ fun ImagesToPdfTab(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var selectedImages by remember { mutableStateOf(listOf<SelectedImageItem>()) }
+    val mediaPermission = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+    }
+
+    var hasPermission by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, mediaPermission) == PackageManager.PERMISSION_GRANTED)
+    }
+    var devicePhotos by remember { mutableStateOf(listOf<Uri>()) }
+    var selectedOrder by remember { mutableStateOf(listOf<Uri>()) }
+    val rotations = remember { mutableStateMapOf<Uri, Int>() }
     var showExportDialog by remember { mutableStateOf(false) }
     var isGenerating by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     var generatedPdf by remember { mutableStateOf<File?>(null) }
 
-    val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 100)
-    ) { uris ->
-        if (uris.isNotEmpty()) {
-            val existing = selectedImages.map { it.uri }.toSet()
-            val added = uris.filter { it !in existing }.map { SelectedImageItem(it) }
-            selectedImages = selectedImages + added
+    suspend fun loadAllPhotos() {
+        devicePhotos = withContext(Dispatchers.IO) {
+            val list = mutableListOf<Uri>()
+            val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            val projection = arrayOf(MediaStore.Images.Media._ID)
+            val sort = "${MediaStore.Images.Media.DATE_ADDED} DESC"
+            context.contentResolver.query(collection, projection, null, null, sort)?.use { cursor ->
+                val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(idCol)
+                    list.add(ContentUris.withAppendedId(collection, id))
+                }
+            }
+            list
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasPermission = granted
+        if (granted) scope.launch { loadAllPhotos() }
+    }
+
+    LaunchedEffect(Unit) {
+        if (hasPermission) {
+            loadAllPhotos()
+        } else {
+            permissionLauncher.launch(mediaPermission)
+        }
+    }
+
+    if (!hasPermission) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("Allow Photo Access", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Grant local media permission so ScanCraft can display all your device photos here for instant offline PDF creation.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(18.dp))
+            Button(onClick = { permissionLauncher.launch(mediaPermission) }) {
+                Text("Allow All Images")
+            }
+        }
+        return
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "${selectedImages.size} image${if (selectedImages.size == 1) "" else "s"} selected",
+                "${selectedOrder.size} selected  •  ${devicePhotos.size} photos",
                 style = MaterialTheme.typography.titleMedium
             )
-            OutlinedButton(
-                onClick = {
-                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            Row {
+                if (selectedOrder.isNotEmpty()) {
+                    TextButton(onClick = { selectedOrder = emptyList() }) { Text("Clear") }
                 }
-            ) {
-                Icon(Icons.Default.AddPhotoAlternate, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Select Images")
+                IconButton(onClick = { scope.launch { loadAllPhotos() } }) {
+                    Icon(Icons.Default.Refresh, "Refresh photos")
+                }
             }
         }
 
-        Spacer(Modifier.height(12.dp))
-
-        if (selectedImages.isEmpty()) {
+        if (devicePhotos.isEmpty()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        Icons.Default.AddPhotoAlternate,
-                        null,
-                        modifier = Modifier.size(64.dp),
-                        tint = MaterialTheme.colorScheme.outline
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text("Select photos to combine into a PDF", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Uses Android Photo Picker — no cloud upload required.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text("No images found on device.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                itemsIndexed(selectedImages, key = { _, item -> item.uri.toString() }) { index, item ->
+                items(devicePhotos, key = { it.toString() }) { uri ->
+                    val orderIdx = selectedOrder.indexOf(uri)
+                    val isSelected = orderIdx >= 0
+                    val rot = rotations[uri] ?: 0
+
                     Box(
                         modifier = Modifier
-                            .aspectRatio(0.78f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .border(2.dp, IndiaGreen, RoundedCornerShape(10.dp))
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(6.dp))
+                            .border(
+                                width = if (isSelected) 3.dp else 0.dp,
+                                color = if (isSelected) IndiaGreen else Color.Transparent,
+                                shape = RoundedCornerShape(6.dp)
+                            )
+                            .clickable {
+                                selectedOrder = if (isSelected) selectedOrder - uri else selectedOrder + uri
+                            }
                     ) {
                         AsyncImage(
-                            model = item.uri,
-                            contentDescription = "Image ${index + 1}",
+                            model = uri,
+                            contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize().rotate(item.rotationDeg.toFloat())
+                            modifier = Modifier.fillMaxSize().rotate(rot.toFloat())
                         )
-                        // Order badge
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(6.dp)
-                                .size(24.dp)
-                                .background(IndiaGreen, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "${index + 1}",
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold
+                        if (isSelected) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                                    .size(24.dp)
+                                    .background(IndiaGreen, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "${orderIdx + 1}",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                            IconButton(
+                                onClick = { rotations[uri] = (rot + 90) % 360 },
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(4.dp)
+                                    .size(26.dp)
+                                    .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                            ) {
+                                Icon(Icons.Default.RotateRight, "Rotate", tint = Color.White, modifier = Modifier.size(16.dp))
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                                    .size(22.dp)
+                                    .border(1.5.dp, Color.White, CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.25f), CircleShape)
                             )
-                        }
-                        // Remove button
-                        IconButton(
-                            onClick = { selectedImages = selectedImages.filterNot { it.uri == item.uri } },
-                            modifier = Modifier.align(Alignment.TopEnd).size(28.dp)
-                                .background(Color.Black.copy(alpha = 0.55f), CircleShape)
-                        ) {
-                            Icon(Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(16.dp))
-                        }
-                        // Rotate & Reorder bar
-                        Row(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .background(Color.Black.copy(alpha = 0.55f)),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    if (index > 0) {
-                                        val m = selectedImages.toMutableList()
-                                        val tmp = m[index - 1]
-                                        m[index - 1] = m[index]
-                                        m[index] = tmp
-                                        selectedImages = m
-                                    }
-                                },
-                                modifier = Modifier.size(28.dp)
-                            ) { Icon(Icons.Default.ArrowBack, null, tint = Color.White, modifier = Modifier.size(15.dp)) }
-                            IconButton(
-                                onClick = {
-                                    selectedImages = selectedImages.mapIndexed { idx, it ->
-                                        if (idx == index) it.copy(rotationDeg = (it.rotationDeg + 90) % 360) else it
-                                    }
-                                },
-                                modifier = Modifier.size(28.dp)
-                            ) { Icon(Icons.Default.RotateRight, null, tint = Color.White, modifier = Modifier.size(15.dp)) }
-                            IconButton(
-                                onClick = {
-                                    if (index < selectedImages.lastIndex) {
-                                        val m = selectedImages.toMutableList()
-                                        val tmp = m[index + 1]
-                                        m[index + 1] = m[index]
-                                        m[index] = tmp
-                                        selectedImages = m
-                                    }
-                                },
-                                modifier = Modifier.size(28.dp)
-                            ) { Icon(Icons.Default.ArrowForward, null, tint = Color.White, modifier = Modifier.size(15.dp)) }
                         }
                     }
                 }
@@ -236,18 +256,17 @@ fun ImagesToPdfTab(
         }
 
         if (isGenerating) {
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(8.dp))
+            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp))
         }
 
         Button(
             onClick = { showExportDialog = true },
-            enabled = selectedImages.isNotEmpty() && !isGenerating,
-            modifier = Modifier.fillMaxWidth()
+            enabled = selectedOrder.isNotEmpty() && !isGenerating,
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
         ) {
             Icon(Icons.Default.PictureAsPdf, null)
             Spacer(Modifier.width(8.dp))
-            Text("Generate PDF")
+            Text("Create PDF (${selectedOrder.size})")
         }
     }
 
@@ -263,30 +282,28 @@ fun ImagesToPdfTab(
                 scope.launch {
                     val result = withContext(Dispatchers.IO) {
                         runCatching {
-                            val tempFiles = selectedImages.map { item ->
+                            val tempFiles = selectedOrder.map { uri ->
                                 val tmp = fileManager.newTempFile("jpg")
-                                fileManager.copyUriToFile(item.uri, tmp)
-                                if (item.rotationDeg != 0) {
+                                fileManager.copyUriToFile(uri, tmp)
+                                val r = rotations[uri] ?: 0
+                                if (r != 0) {
                                     val bmp = ExifHelper.decodeOrientedBitmap(tmp, 0)
-                                    val rot = ImageEnhancer.rotate(bmp, item.rotationDeg)
-                                    fileManager.saveBitmapAtomic(rot, tmp)
-                                    if (rot !== bmp) rot.recycle()
+                                    val rotBmp = ImageEnhancer.rotate(bmp, r)
+                                    fileManager.saveBitmapAtomic(rotBmp, tmp)
+                                    if (rotBmp !== bmp) rotBmp.recycle()
                                     bmp.recycle()
                                 }
                                 tmp
                             }
                             val outFile = fileManager.newExportFile(opts.fileName, "pdf")
-                            PdfEngine.createPdfFromImages(tempFiles, outFile, opts) { p -> progress = p }
+                            PdfEngine.createPdfFromImages(tempFiles, outFile, opts) { progress = it }
                             tempFiles.forEach { it.delete() }
                             outFile
                         }
                     }
                     isGenerating = false
-                    result.onSuccess { pdf ->
-                        generatedPdf = pdf
-                    }.onFailure { err ->
-                        Toast.makeText(context, "PDF failed: ${err.message}", Toast.LENGTH_LONG).show()
-                    }
+                    result.onSuccess { generatedPdf = it }
+                        .onFailure { Toast.makeText(context, "PDF failed: ${it.message}", Toast.LENGTH_LONG).show() }
                 }
             }
         )
@@ -296,18 +313,17 @@ fun ImagesToPdfTab(
         AlertDialog(
             onDismissRequest = { generatedPdf = null },
             title = { Text("PDF Created") },
-            text = { Text("${pdf.name} (${pdf.length() / 1024} KB) is ready offline.") },
+            text = { Text("${pdf.name} (${pdf.length() / 1024} KB)") },
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { fileManager.openFile(pdf, "application/pdf") }) { Text("Open") }
                     TextButton(onClick = {
-                        val res = fileManager.saveDocumentToUserDestination(pdf, pdf.name, "application/pdf", outputFolderUri)
-                        res.onSuccess {
-                            onRecordExport(pdf.name, it.toString(), pdf.length())
-                            Toast.makeText(context, "Saved to destination folder", Toast.LENGTH_SHORT).show()
-                        }.onFailure { e ->
-                            Toast.makeText(context, e.message ?: "Save failed", Toast.LENGTH_LONG).show()
-                        }
+                        fileManager.saveDocumentToUserDestination(pdf, pdf.name, "application/pdf", outputFolderUri)
+                            .onSuccess {
+                                onRecordExport(pdf.name, it.toString(), pdf.length())
+                                Toast.makeText(context, "Saved!", Toast.LENGTH_SHORT).show()
+                            }
+                            .onFailure { Toast.makeText(context, it.message ?: "Save failed", Toast.LENGTH_LONG).show() }
                     }) { Text("Save") }
                     Button(onClick = { fileManager.shareFile(pdf, "application/pdf") }) { Text("Share") }
                 }

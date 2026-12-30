@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.suvam.scancraft.BuildConfig
 import com.suvam.scancraft.ui.components.ScanCraftTopBar
 import com.suvam.scancraft.ui.theme.IndiaGreen
-import com.suvam.scancraft.ui.theme.NavyBlue
+import com.suvam.scancraft.ui.theme.Saffron
 
 @Composable
 fun AppInfoScreen(onBack: () -> Unit) {
@@ -31,28 +31,23 @@ fun AppInfoScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("ScanCraft", style = MaterialTheme.typography.headlineMedium, color = NavyBlue)
-                    Text("Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodyMedium)
-                    Text("Package: ${BuildConfig.APPLICATION_ID}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("ScanCraft", style = MaterialTheme.typography.headlineMedium, color = Saffron)
+                    Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "100% offline • No ads • No internet required",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = IndiaGreen
+                    )
                 }
             }
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Privacy & Offline Verification", style = MaterialTheme.typography.titleLarge, color = IndiaGreen)
-                    Text("• No INTERNET permission declared or merged.")
-                    Text("• No account registration, ads, analytics, or Firebase.")
-                    Text("• All scanning, OCR, PDF operations, and conversions run strictly on-device.")
-                }
-            }
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Core Open-Source Libraries", style = MaterialTheme.typography.titleLarge)
-                    Text("• AndroidX Jetpack Compose, Material 3, CameraX, Room, DataStore, WorkManager, Hilt, Biometric")
-                    Text("• PdfBox-Android (Apache 2.0)")
-                    Text("• ZXing Core (Apache 2.0)")
-                    Text("• Coil (Apache 2.0)")
-                    Text("• Google ML Kit Bundled Text Recognition")
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Updates", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Future updates are coming soon — stay tuned!",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
                 }
             }
         }

@@ -70,6 +70,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.suvam.scancraft.core.cv.ExifHelper
 import com.suvam.scancraft.core.pdf.PdfEngine
 import com.suvam.scancraft.data.local.db.DocumentContainerEntity
@@ -142,7 +143,7 @@ fun ContainerDetailScreen(
                             viewModel.repository.addPageFromBitmap(
                                 containerId = containerId,
                                 sourceBitmap = bmp,
-                                filter = ScanFilter.MAGIC_WHITE,
+                                filter = ScanFilter.MAGIC_COLOR,
                                 quality = settings.imageQuality
                             )
                             bmp.recycle()
@@ -213,7 +214,7 @@ fun ContainerDetailScreen(
                                 .clickable { onOpenPage(page.id) }
                         ) {
                             AsyncImage(
-                                model = File(page.thumbnailPath),
+                                model = ImageRequest.Builder(context).data(File(page.thumbnailPath)).memoryCacheKey("${page.id}_${page.modifiedAt}_thumb").diskCacheKey("${page.id}_${page.modifiedAt}_thumb").crossfade(false).build(),
                                 contentDescription = "Page ${index + 1}",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()

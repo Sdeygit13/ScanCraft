@@ -285,7 +285,7 @@ fun HomeScreen(
                                     Text(
                                         title,
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = if (selectedTab == idx) NavyBlue else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = if (selectedTab == idx) Saffron else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1
                                     )
                                 }

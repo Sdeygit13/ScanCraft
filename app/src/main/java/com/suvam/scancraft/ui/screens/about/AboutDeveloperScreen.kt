@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,16 +43,16 @@ import com.suvam.scancraft.BuildConfig
 import com.suvam.scancraft.R
 import com.suvam.scancraft.ui.components.ScanCraftTopBar
 import com.suvam.scancraft.ui.theme.IndiaGreen
-import com.suvam.scancraft.ui.theme.NavyBlue
 import com.suvam.scancraft.ui.theme.PureWhite
 import com.suvam.scancraft.ui.theme.Saffron
 
 object DeveloperConfig {
     const val NAME = "Suvam Dey"
     const val ROLE = "B.Tech CSE Student | Aspiring Software Developer"
-    const val BIO = "Building practical, privacy-respecting offline software tools designed for everyday reliability."
-    const val GITHUB_URL = "https://github.com/your-github-username"
-    const val EMAIL_ADDRESS = "developer@example.com"
+    const val BIO = "Hello everyone, myself Suvam Dey. I am pursuing B.Tech from a well-known engineering college in Kolkata. My motto is to deliver the best quality apps at no cost—you will never see any ads in these apps, and this app is fully offline with no internet required at all. So why not use ScanCraft!"
+    const val GITHUB_URL = "https://github.com/Sdeygit13"
+    const val LINKEDIN_URL = "https://www.linkedin.com/in/suvamdey13"
+    const val EMAIL_ADDRESS = "deysuvampocom06@gmail.com"
 }
 
 @Composable
@@ -70,7 +71,7 @@ fun AboutDeveloperScreen(onBack: () -> Unit) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(134.dp)
+                    .size(144.dp)
                     .clip(CircleShape)
                     .border(
                         width = 5.dp,
@@ -90,8 +91,17 @@ fun AboutDeveloperScreen(onBack: () -> Unit) {
                 )
             }
 
-            Text(DeveloperConfig.NAME, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), color = NavyBlue)
-            Text(DeveloperConfig.ROLE, style = MaterialTheme.typography.titleMedium, color = IndiaGreen, textAlign = TextAlign.Center)
+            Text(
+                DeveloperConfig.NAME,
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Text(
+                DeveloperConfig.ROLE,
+                style = MaterialTheme.typography.titleMedium,
+                color = IndiaGreen,
+                textAlign = TextAlign.Center
+            )
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -102,24 +112,35 @@ fun AboutDeveloperScreen(onBack: () -> Unit) {
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DeveloperConfig.GITHUB_URL)))
                 }) {
                     Icon(Icons.Default.Code, null)
-                    Text("  GitHub")
+                    Text(" GitHub")
                 }
                 OutlinedButton(onClick = {
-                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${DeveloperConfig.EMAIL_ADDRESS}")))
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DeveloperConfig.LINKEDIN_URL)))
                 }) {
-                    Icon(Icons.Default.Email, null)
-                    Text("  Email")
+                    Icon(Icons.Default.Person, null)
+                    Text(" LinkedIn")
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = {
+                context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${DeveloperConfig.EMAIL_ADDRESS}")))
+            }) {
+                Icon(Icons.Default.Email, null)
+                Text(" ${DeveloperConfig.EMAIL_ADDRESS}")
+            }
+
+            Spacer(Modifier.height(8.dp))
             Text("ScanCraft v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
-            Text("© 2026 ${DeveloperConfig.NAME}. All rights reserved.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "© 2026 ${DeveloperConfig.NAME}. All rights reserved.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
