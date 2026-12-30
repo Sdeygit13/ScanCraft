@@ -105,7 +105,7 @@ class DocumentRepository @Inject constructor(
 
     /**
      * Adds a captured/imported image to a container non-destructively:
-     * preserves original image, detects document quad, renders Magic White by default, and creates thumbnail.
+     * preserves original image, detects document quad, renders Magic Color by default, and creates thumbnail.
      */
     suspend fun addPageFromBitmap(
         containerId: String,
@@ -137,8 +137,8 @@ class DocumentRepository @Inject constructor(
 
         if (thumb !== sized) thumb.recycle()
         if (sized !== filtered) sized.recycle()
-        if (filtered !== warped) filtered.recycle()
-        warped.recycle()
+        if (filtered !== rotated) filtered.recycle()
+        if (rotated !== warped) rotated.recycle()
         warped.recycle()
 
         val pos = existing?.position ?: (pageDao.getMaxPosition(containerId) + 1)
@@ -190,8 +190,8 @@ class DocumentRepository @Inject constructor(
 
         if (thumb !== sized) thumb.recycle()
         if (sized !== filtered) sized.recycle()
-        if (filtered !== rotated) rotated.recycle()
-        if (rotated !== warped) rotated.recycle()
+        if (filtered !== warped) filtered.recycle()
+        warped.recycle()
         origBmp.recycle()
 
         val updated = page.copy(
