@@ -516,7 +516,7 @@ object DocumentConverter {
     }
 
     fun sanitizePdfText(input: String): String =
-        input.replace(Regex("[^\x20-\x7E]"), " ")
+        input.replace(Regex("[^\\u0020-\\u007E]"), " ")
 
     fun escapeXml(input: String): String = input
         .replace("&", "&amp;")
