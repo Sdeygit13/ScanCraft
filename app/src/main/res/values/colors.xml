@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sc_saffron">#FF9933</color>
+    <color name="sc_saffron_dark">#E67E17</color>
+    <color name="sc_green">#138808</color>
+    <color name="sc_navy">#000080</color>
+    <color name="sc_white">#FFFFFF</color>
+    <color name="sc_bg_light">#F8F9FB</color>
+    <color name="sc_surface_dark">#121417</color>
+</resources>

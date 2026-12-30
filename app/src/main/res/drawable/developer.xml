@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Replace with res/drawable/developer.jpg when supplying the actual developer photograph -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <path
+        android:fillColor="#EEF2F8"
+        android:pathData="M60,0 C93.1,0 120,26.9 120,60 C120,93.1 93.1,120 60,120 C26.9,120 0,93.1 0,60 C0,26.9 26.9,0 60,0 Z" />
+    <!-- Neutral placeholder silhouette -->
+    <path
+        android:fillColor="#000080"
+        android:fillAlpha="0.68"
+        android:pathData="M60,28 C69.9,28 78,36.1 78,46 C78,55.9 69.9,64 60,64 C50.1,64 42,55.9 42,46 C42,36.1 50.1,28 60,28 Z" />
+    <path
+        android:fillColor="#138808"
+        android:fillAlpha="0.68"
+        android:pathData="M24,104 C28,82 42,72 60,72 C78,72 92,82 96,104 Z" />
+</vector>

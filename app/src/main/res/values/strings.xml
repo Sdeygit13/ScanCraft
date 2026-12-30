@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ScanCraft</string>
+    <string name="app_tagline">Offline Document Scanner &amp; PDF Toolkit</string>
+    <string name="developer_name">Suvam Dey</string>
+    <string name="developer_role">B.Tech CSE Student | Aspiring Software Developer</string>
+</resources>
