@@ -1,26 +1,26 @@
 package com.suvam.scancraft.core.security
 
 import android.content.Context
-import android.util.Base64
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.Base64
 
 object AppLockManager {
     fun generateSalt(): String {
         val bytes = ByteArray(16)
         SecureRandom().nextBytes(bytes)
-        return Base64.encodeToString(bytes, Base64.NO_WRAP)
+        return Base64.getEncoder().encodeToString(bytes)
     }
 
     fun hashPin(pin: String, salt: String): String {
         val md = MessageDigest.getInstance("SHA-256")
         val input = "$salt:$pin".toByteArray(Charsets.UTF_8)
         val digest = md.digest(input)
-        return Base64.encodeToString(digest, Base64.NO_WRAP)
+        return Base64.getEncoder().encodeToString(digest)
     }
 
     fun verifyPin(pin: String, storedHash: String?, storedSalt: String?): Boolean {
